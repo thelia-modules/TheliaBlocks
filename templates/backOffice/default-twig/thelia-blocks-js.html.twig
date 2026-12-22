@@ -13,7 +13,8 @@
 {# The editor looks its labels up by the locale it runs with (fr_FR, turned into the fr-FR tag of its
    IntlProvider) while its dictionaries are keyed by language code (fr): every label fell back to
    English and the "Columns" layout group was named "undefined". Until the editor accepts both forms,
-   each language entry of the bundled blocks is aliased under both locale spellings. #}
+   each language entry of the bundled blocks is aliased under both locale spellings.
+   The published editor also spells the French title of the category block "Categorie". #}
 <script>
     (function (editor, locales) {
         var aliasDictionaries = function (plugin) {
@@ -21,6 +22,9 @@
                 var dictionary = plugin && plugin[key];
                 if (!dictionary || typeof dictionary !== 'object') {
                     return;
+                }
+                if (key === 'title' && dictionary.fr === 'Categorie') {
+                    dictionary.fr = 'Catégorie';
                 }
                 locales.forEach(function (locale) {
                     var language = locale.code.split('_')[0];
