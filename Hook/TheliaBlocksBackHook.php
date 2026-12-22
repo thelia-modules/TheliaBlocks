@@ -14,7 +14,9 @@ namespace TheliaBlocks\Hook;
 
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 use Thelia\Core\Event\Hook\HookRenderEvent;
+use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
 use Thelia\Tools\URL;
 use TheliaBlocks\Event\TheliaBlocksPluginsListEvent;
@@ -155,17 +157,36 @@ class TheliaBlocksBackHook extends BaseHook
     private function getEditorLocales(): array
     {
         $locales = [];
+        $editorLocale = $this->getEditorLocale();
 
         foreach (LangQuery::create()->filterByActive(true)->orderByPosition()->find() as $lang) {
             $locales[] = [
                 'id' => $lang->getId(),
                 'title' => $lang->getTitle(),
                 'code' => $lang->getLocale(),
-                'active' => (bool) $lang->getByDefault(),
+                'active' => $lang->getLocale() === $editorLocale,
             ];
         }
 
         return $locales;
+    }
+
+    /**
+     * The language the editor opens in, in the order the back office chooses the one it edits the catalogue in:
+     * the last edition language picked, then the back-office language, then the default language of the shop.
+     */
+    private function getEditorLocale(): ?string
+    {
+        $session = $this->getRequest()?->getSession();
+        $preferred = $session instanceof Session
+            ? ($session->get('thelia.admin.edition.lang') ?? $session->getAdminLang())
+            : null;
+
+        if ($preferred instanceof Lang && $preferred->getActive()) {
+            return $preferred->getLocale();
+        }
+
+        return Lang::getDefaultLanguage()->getLocale();
     }
 
     /**
