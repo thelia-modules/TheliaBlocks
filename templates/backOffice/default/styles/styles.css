@@ -176,3 +176,8 @@ textarea {
   background-color: #f39922;
   border-color: #ef8d0d;
 }
+
+/* The published editor ships a placeholder sentence as the description of the block group list. */
+.BlocksList__Header__Description {
+  display: none;
+}
