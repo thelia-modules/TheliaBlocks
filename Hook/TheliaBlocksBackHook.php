@@ -12,10 +12,14 @@
 
 namespace TheliaBlocks\Hook;
 
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\SecurityContext;
+use Thelia\Core\Template\Parser\ParserResolver;
 use Thelia\Model\Lang;
 use Thelia\Model\LangQuery;
 use Thelia\Tools\URL;
@@ -26,6 +30,14 @@ use TheliaBlocks\TheliaBlocks;
 class TheliaBlocksBackHook extends BaseHook
 {
     private bool $editorCssRendered = false;
+
+    public function __construct(
+        ?EventDispatcherInterface $dispatcher = null,
+        ?ParserResolver $parserResolver = null,
+        private readonly ?SecurityContext $securityContext = null,
+    ) {
+        parent::__construct($dispatcher, $parserResolver);
+    }
 
     public static function getSubscribedHooks(): array
     {
@@ -98,6 +110,10 @@ class TheliaBlocksBackHook extends BaseHook
 
     public function onBlockItemConfiguration(HookRenderEvent $event): void
     {
+        if (!$this->canViewBlocks()) {
+            return;
+        }
+
         $itemId = $event->getArgument('itemId');
         $itemType = $event->getArgument('itemType');
         $groupId = $event->getArgument('groupId');
@@ -205,6 +221,10 @@ class TheliaBlocksBackHook extends BaseHook
 
     protected function addTheliaBlocksConfigurationTab(HookRenderBlockEvent $event, $itemType, $itemId = null): void
     {
+        if (!$this->canViewBlocks()) {
+            return;
+        }
+
         if (null === $itemId) {
             $itemId = $event->getArgument('id');
         }
@@ -217,6 +237,11 @@ class TheliaBlocksBackHook extends BaseHook
                 'content' => $this->getConfigurationRender($itemType, $itemId, $groupId),
             ]
         );
+    }
+
+    private function canViewBlocks(): bool
+    {
+        return true === $this->securityContext?->isGranted(['ADMIN'], [], [TheliaBlocks::getModuleCode()], [AccessManager::VIEW]);
     }
 
     private function getConfigurationRender($itemType, $itemId, $groupId = null)

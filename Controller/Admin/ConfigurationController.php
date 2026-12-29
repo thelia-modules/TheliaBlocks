@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
+use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Template\TemplateDefinition;
 use TheliaBlocks\Service\JsonBlockService;
 use TheliaBlocks\TheliaBlocks;
@@ -38,18 +39,30 @@ class ConfigurationController extends BaseAdminController
     #[Route("", name: "_list", methods: ["GET"])]
     public function reactAppListingAction(): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         return $this->renderModuleTemplate('thelia-blocks-configuration.html.twig');
     }
 
     #[Route("/new", name: "_new", methods: ["GET"])]
     public function reactAppNewAction(): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         return $this->renderModuleTemplate('thelia-blocks-new-configuration.html.twig');
     }
 
     #[Route("/{blockGroupId}", name: "_edit", methods: ["GET"], requirements: ["blockGroupId" => "\d+"])]
     public function reactAppEditAction(int $blockGroupId): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         return $this->renderModuleTemplate('thelia-blocks-item-configuration.html.twig', [
             'groupId' => $blockGroupId,
         ]);

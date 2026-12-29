@@ -12,11 +12,24 @@
 
 namespace TheliaBlocks\Hook;
 
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\SecurityContext;
+use Thelia\Core\Template\Parser\ParserResolver;
+use TheliaBlocks\TheliaBlocks;
 
 class TheliaBlocksMenuHook extends BaseHook
 {
+    public function __construct(
+        ?EventDispatcherInterface $dispatcher = null,
+        ?ParserResolver $parserResolver = null,
+        private readonly ?SecurityContext $securityContext = null,
+    ) {
+        parent::__construct($dispatcher, $parserResolver);
+    }
+
     public static function getSubscribedHooks(): array
     {
         return [
@@ -28,6 +41,10 @@ class TheliaBlocksMenuHook extends BaseHook
 
     public function onMainInTopMenuItems(HookRenderEvent $event): void
     {
+        if (true !== $this->securityContext?->isGranted(['ADMIN'], [], [TheliaBlocks::getModuleCode()], [AccessManager::VIEW])) {
+            return;
+        }
+
         $event->add(
             $this->render('hook-in-top-menu-item.html.twig', $event->getTemplateVars())
         );

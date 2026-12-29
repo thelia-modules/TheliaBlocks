@@ -15,14 +15,17 @@ declare(strict_types=1);
 namespace TheliaBlocks\Controller\Admin;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
 use Thelia\Core\HttpFoundation\Request;
+use Thelia\Core\Security\AccessManager;
 use Thelia\Model\LangQuery;
 use TheliaBlocks\Controller\Admin\Support\LegacyBlockGroupSerializer;
 use TheliaBlocks\Model\BlockGroupQuery;
 use TheliaBlocks\Model\ItemBlockGroup;
 use TheliaBlocks\Model\ItemBlockGroupQuery;
+use TheliaBlocks\TheliaBlocks;
 
 /**
  * Backwards-compatibility shim for the legacy `/open_api/item_block_group`
@@ -34,8 +37,12 @@ use TheliaBlocks\Model\ItemBlockGroupQuery;
 final class ItemBlockGroupController extends BaseAdminController
 {
     #[Route('', name: '_create', methods: ['POST'])]
-    public function createItemBlockGroup(Request $request): JsonResponse
+    public function createItemBlockGroup(Request $request): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::CREATE)) {
+            return $refusal;
+        }
+
         $data = json_decode($request->getContent(), true) ?? [];
         $payload = $data['itemBlockGroup'] ?? [];
         $requestedLocale = $request->attributes->get('locale', $request->query->get('locale', $request->request->get('locale')));
@@ -67,8 +74,12 @@ final class ItemBlockGroupController extends BaseAdminController
     }
 
     #[Route('/{itemBlockGroupId}', name: '_delete', methods: ['DELETE'], requirements: ['itemBlockGroupId' => '\d+'])]
-    public function deleteItemBlockGroup(int $itemBlockGroupId): JsonResponse
+    public function deleteItemBlockGroup(int $itemBlockGroupId): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::DELETE)) {
+            return $refusal;
+        }
+
         $itemBlockGroup = ItemBlockGroupQuery::create()->findPk($itemBlockGroupId);
 
         $itemBlockGroup?->delete();

@@ -15,9 +15,11 @@ declare(strict_types=1);
 namespace TheliaBlocks\Controller\Admin;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
 use Thelia\Core\HttpFoundation\Request;
+use Thelia\Core\Security\AccessManager;
 use Thelia\Model\LangQuery;
 use TheliaBlocks\Controller\Admin\Support\LegacyBlockGroupSerializer;
 use TheliaBlocks\Model\BlockGroup;
@@ -26,6 +28,7 @@ use TheliaBlocks\Model\BlockGroupI18nQuery;
 use TheliaBlocks\Model\BlockGroupQuery;
 use TheliaBlocks\Model\ItemBlockGroup;
 use TheliaBlocks\Model\ItemBlockGroupQuery;
+use TheliaBlocks\TheliaBlocks;
 
 /**
  * Backwards-compatibility shim for the legacy `/open_api/block_group` endpoints
@@ -39,8 +42,12 @@ use TheliaBlocks\Model\ItemBlockGroupQuery;
 final class BlockGroupController extends BaseAdminController
 {
     #[Route('', name: '_create', methods: ['POST'])]
-    public function createBlockGroup(Request $request): JsonResponse
+    public function createBlockGroup(Request $request): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::CREATE)) {
+            return $refusal;
+        }
+
         $data = json_decode($request->getContent(), true) ?? [];
         $payload = $data['blockGroup'] ?? [];
         $locale = $data['locale'] ?? ($request->hasSession()
@@ -71,8 +78,12 @@ final class BlockGroupController extends BaseAdminController
     }
 
     #[Route('', name: '_update', methods: ['PATCH'])]
-    public function updateBlockGroup(Request $request): JsonResponse
+    public function updateBlockGroup(Request $request): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::UPDATE)) {
+            return $refusal;
+        }
+
         $data = json_decode($request->getContent(), true) ?? [];
         $payload = $data['blockGroup'] ?? [];
         $locale = $data['locale'] ?? ($request->hasSession()
@@ -120,8 +131,12 @@ final class BlockGroupController extends BaseAdminController
     }
 
     #[Route('/{blockGroupId}', name: '_delete', methods: ['DELETE'], requirements: ['blockGroupId' => '\d+'])]
-    public function deleteBlockGroup(int $blockGroupId): JsonResponse
+    public function deleteBlockGroup(int $blockGroupId): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::DELETE)) {
+            return $refusal;
+        }
+
         $blockGroup = BlockGroupQuery::create()->findPk($blockGroupId);
 
         $blockGroup?->delete();
@@ -130,8 +145,12 @@ final class BlockGroupController extends BaseAdminController
     }
 
     #[Route('/duplicate/{blockGroupId}', name: '_duplicate', methods: ['POST'], requirements: ['blockGroupId' => '\d+'])]
-    public function duplicateBlockGroup(int $blockGroupId): JsonResponse
+    public function duplicateBlockGroup(int $blockGroupId): Response
     {
+        if (null !== $refusal = $this->checkAuth([], [TheliaBlocks::getModuleCode()], AccessManager::CREATE)) {
+            return $refusal;
+        }
+
         $sourceBlockGroup = BlockGroupQuery::create()->findPk($blockGroupId);
 
         if (null === $sourceBlockGroup) {
