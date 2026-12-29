@@ -19,11 +19,14 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Front\BaseFrontController;
 use Thelia\Core\HttpFoundation\Request;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\SecurityContext;
 use Thelia\Model\Lang;
 use TheliaBlocks\Controller\Admin\Support\LegacyBlockGroupSerializer;
 use TheliaBlocks\Model\BlockGroup;
 use TheliaBlocks\Model\BlockGroupI18nQuery;
 use TheliaBlocks\Model\BlockGroupQuery;
+use TheliaBlocks\TheliaBlocks;
 
 /**
  * Backwards-compatibility shim for the legacy `/open_api/block_group` GET
@@ -36,7 +39,7 @@ use TheliaBlocks\Model\BlockGroupQuery;
 final class BlockGroupController extends BaseFrontController
 {
     #[Route('', name: '_get', methods: ['GET'])]
-    public function getBlockGroup(Request $request): JsonResponse
+    public function getBlockGroup(Request $request, SecurityContext $securityContext): JsonResponse
     {
         $blockGroupQuery = BlockGroupQuery::create();
 
@@ -48,10 +51,7 @@ final class BlockGroupController extends BaseFrontController
             $blockGroupQuery->filterBySlug($slug);
         }
 
-        $visibleParam = $request->attributes->get('visible', $request->query->get('visible', $request->request->get('visible')));
-        if (null !== $visibleParam) {
-            $blockGroupQuery->filterByVisible((bool) json_decode(strtolower((string) $visibleParam)));
-        }
+        $this->filterByVisibility($blockGroupQuery, $request, $securityContext);
 
         $blockGroup = $blockGroupQuery->findOne();
 
@@ -81,7 +81,7 @@ final class BlockGroupController extends BaseFrontController
     }
 
     #[Route('/list', name: '_list', methods: ['GET'])]
-    public function getBlockGroups(Request $request): JsonResponse
+    public function getBlockGroups(Request $request, SecurityContext $securityContext): JsonResponse
     {
         $blockGroupQuery = BlockGroupQuery::create();
 
@@ -111,10 +111,7 @@ final class BlockGroupController extends BaseFrontController
             $itemBlockGroupQuery->endUse();
         }
 
-        $visibleParam = $request->attributes->get('visible', $request->query->get('visible', $request->request->get('visible')));
-        if (null !== $visibleParam) {
-            $blockGroupQuery->filterByVisible((bool) json_decode(strtolower((string) $visibleParam)));
-        }
+        $this->filterByVisibility($blockGroupQuery, $request, $securityContext);
 
         $order = $request->attributes->get('order', $request->query->get('order', $request->request->get('order')));
         $blockGroupQuery->orderById('id' === $order ? Criteria::ASC : Criteria::DESC);
@@ -128,6 +125,21 @@ final class BlockGroupController extends BaseFrontController
         );
 
         return $this->legacyJson($payload);
+    }
+
+    /**
+     * The editor lists every block group through these endpoints; anybody else gets the visible ones only.
+     */
+    private function filterByVisibility(BlockGroupQuery $blockGroupQuery, Request $request, SecurityContext $securityContext): void
+    {
+        if (!$securityContext->isGranted(['ADMIN'], [], [TheliaBlocks::getModuleCode()], [AccessManager::VIEW])) {
+            $blockGroupQuery->filterByVisible(1);
+        }
+
+        $visibleParam = $request->attributes->get('visible', $request->query->get('visible', $request->request->get('visible')));
+        if (null !== $visibleParam) {
+            $blockGroupQuery->filterByVisible((bool) json_decode(strtolower((string) $visibleParam)));
+        }
     }
 
     /**

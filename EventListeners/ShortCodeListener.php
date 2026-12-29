@@ -63,6 +63,7 @@ class ShortCodeListener implements EventSubscriberInterface
         $blockGroupSlug = $attributes['slug'];
         $blockGroup = BlockGroupQuery::create()
             ->filterBySlug($blockGroupSlug)
+            ->filterByVisible(1)
             ->findOne();
 
         if (null === $blockGroup) {
