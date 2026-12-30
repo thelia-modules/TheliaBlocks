@@ -52,7 +52,7 @@ CREATE TABLE `block_group_i18n`
     `id` INTEGER NOT NULL,
     `locale` VARCHAR(5) DEFAULT 'en_US' NOT NULL,
     `title` VARCHAR(255) NOT NULL,
-    `json_content` TEXT,
+    `json_content` MEDIUMTEXT,
     PRIMARY KEY (`id`,`locale`),
     CONSTRAINT `block_group_i18n_fk_d94d4c`
         FOREIGN KEY (`id`)
