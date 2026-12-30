@@ -8,7 +8,7 @@
         <column name="slug" size="50"/>
         <column defaultValue="0" name="visible" required="true" type="TINYINT" />
         <column name="title" size="255" required="true"/>
-        <column name="json_content" type="LONGVARCHAR"/>
+        <column name="json_content" type="LONGVARCHAR" sqlType="MEDIUMTEXT"/>
         <unique name="slug_unique">
           <unique-column name="slug" />
         </unique>
